@@ -1,10 +1,10 @@
 {
   "name": "@absolutejs/agents-mcp",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Search verified agents and production agent-first AbsoluteJS packages from any MCP client.",
   "mcpName": "io.github.absolutejs/agents",
   "type": "module",
-  "license": "MIT",
+  "license": "BUSL-1.1",
   "author": "Alex Kahn",
   "repository": {
     "type": "git",
