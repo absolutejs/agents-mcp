@@ -19,12 +19,16 @@ test("exposes searchable tools and a registry resource over MCP", async () => {
           version: "1.0.0",
         },
         signatures: [{}],
-        verified: true,
+        verification: {
+          kind: "snapshot",
+          checkedAt: "2026-07-16T00:00:00.000Z",
+        },
       },
     ],
     count: 1,
     generatedAt: "2026-07-16T00:00:00.000Z",
-    schema: "https://absolutejs.com/schemas/agent-registry-index/v1",
+    schema:
+      "https://absolutejs.github.io/agents/schemas/agent-registry-index/v2.json",
   };
   const registryClient = new AgentRegistryClient({
     endpoint: "https://registry.example/index.json",
@@ -50,15 +54,23 @@ test("exposes searchable tools and a registry resource over MCP", async () => {
               version: "0.55.0",
             },
           ],
-          schema: "https://absolutejs.github.io/agents/schemas/package-registry-index/v1.json",
+          schema:
+            "https://absolutejs.github.io/agents/schemas/package-registry-index/v1.json",
         }),
         { headers: { "content-type": "application/json" } },
       ),
   });
-  const { server } = createAgentsMcpServer({ client: registryClient, packageClient });
+  const { server } = createAgentsMcpServer({
+    client: registryClient,
+    packageClient,
+  });
   const client = new Client({ name: "test", version: "1.0.0" });
-  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair();
+  await Promise.all([
+    server.connect(serverTransport),
+    client.connect(clientTransport),
+  ]);
 
   const tools = await client.listTools();
   expect(tools.tools.map(({ name }) => name)).toEqual([

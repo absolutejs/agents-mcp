@@ -8,7 +8,7 @@ export const manifest = defineManifest<Record<string, never>, never>()({
   discovery: {
     audiences: ["ai-clients", "agent-developers"],
     intents: [
-      "search verified agents",
+      "search agent snapshots",
       "find AbsoluteJS packages",
       "inspect the agent registry",
     ],
@@ -19,10 +19,10 @@ export const manifest = defineManifest<Record<string, never>, never>()({
     accent: "#7c3aed",
     category: "ai",
     description:
-      "A read-only MCP server for finding verified agents and production agent-first packages in the public AbsoluteJS registry.",
+      "A read-only MCP server for finding agent snapshots and production agent-first packages in the public AbsoluteJS registry.",
     docsUrl: "https://github.com/absolutejs/agents-mcp",
     name: "@absolutejs/agents-mcp",
-    tagline: "Let every MCP client discover verified agents and packages.",
+    tagline: "Let every MCP client discover agent snapshots and packages.",
   },
   settings: Type.Object({}),
   tools: {

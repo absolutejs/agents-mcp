@@ -22,10 +22,17 @@ const agent = {
 };
 
 const fixture = {
-  agents: [{ agent, signatures: [{ algorithm: "Ed25519" }], verified: true }],
+  agents: [
+    {
+      agent,
+      signatures: [{ algorithm: "Ed25519" }],
+      verification: { kind: "snapshot", checkedAt: "2026-07-16T00:00:00.000Z" },
+    },
+  ],
   count: 1,
   generatedAt: "2026-07-16T00:00:00.000Z",
-  schema: "https://absolutejs.com/schemas/agent-registry-index/v1",
+  schema:
+    "https://absolutejs.github.io/agents/schemas/agent-registry-index/v2.json",
 };
 
 const response = (body: unknown, headers: Record<string, string> = {}) =>
@@ -38,14 +45,16 @@ describe("AgentRegistryClient", () => {
     let calls = 0;
     const client = new AgentRegistryClient({
       endpoint: "https://registry.example/index.json",
-      fetch: (async () => {
+      fetch: async () => {
         calls += 1;
         return response(fixture);
-      }),
+      },
     });
 
     expect((await client.search({ query: "research" })).total).toBe(1);
-    expect((await client.search({ capability: "docs", interfaceType: "mcp" })).count).toBe(1);
+    expect(
+      (await client.search({ capability: "docs", interfaceType: "mcp" })).count,
+    ).toBe(1);
     expect((await client.get(agent.id))?.agent.name).toBe("Docs Researcher");
     expect(calls).toBe(1);
   });
@@ -61,7 +70,10 @@ describe("AgentRegistryClient", () => {
           url: `https://agent-${index}.example/`,
         },
         signatures: [{ algorithm: "Ed25519" }],
-        verified: true,
+        verification: {
+          kind: "snapshot",
+          checkedAt: "2026-07-16T00:00:00.000Z",
+        },
       })),
       count: 3,
     };
@@ -72,18 +84,24 @@ describe("AgentRegistryClient", () => {
     const first = await client.search({ limit: 2 });
     expect(first.count).toBe(2);
     expect(first.nextOffset).toBe(2);
-    const second = await client.search({ limit: 2, offset: first.nextOffset ?? 0 });
+    const second = await client.search({
+      limit: 2,
+      offset: first.nextOffset ?? 0,
+    });
     expect(second.count).toBe(1);
     expect(second.nextOffset).toBeUndefined();
   });
 
   test("rejects insecure endpoints, redirects, unverified entries, and oversized bodies", async () => {
-    expect(() => new AgentRegistryClient({ endpoint: "http://registry.example" })).toThrow(
-      "HTTPS",
-    );
-    expect(() => parseRegistryIndex({ ...fixture, agents: [{ ...fixture.agents[0], verified: false }] })).toThrow(
-      "not signature-verified",
-    );
+    expect(
+      () => new AgentRegistryClient({ endpoint: "http://registry.example" }),
+    ).toThrow("HTTPS");
+    expect(() =>
+      parseRegistryIndex({
+        ...fixture,
+        agents: [{ ...fixture.agents[0], verified: false }],
+      }),
+    ).toThrow("Expected snapshot evidence");
     const client = new AgentRegistryClient({
       endpoint: "https://registry.example/index.json",
       fetch: async () => response(fixture, { "content-length": "999" }),
@@ -93,17 +111,48 @@ describe("AgentRegistryClient", () => {
   });
 
   test("rejects malformed registry documents instead of returning partial results", () => {
-    expect(() => parseRegistryIndex({ ...fixture, count: 2 })).toThrow("does not match");
+    expect(() => parseRegistryIndex({ ...fixture, count: 2 })).toThrow(
+      "does not match",
+    );
     expect(() =>
       parseRegistryIndex({
         ...fixture,
         agents: [
           {
             ...fixture.agents[0],
-            agent: { ...agent, interfaces: [{ type: "mcp", url: "javascript:alert(1)" }] },
+            agent: {
+              ...agent,
+              interfaces: [{ type: "mcp", url: "javascript:alert(1)" }],
+            },
           },
         ],
       }),
     ).toThrow("HTTPS");
   });
+});
+
+test("v2 only, isolated cache and bounded streaming", async () => {
+  expect(() => parseRegistryIndex({ ...fixture, schema: "v1" })).toThrow();
+  const c = new AgentRegistryClient({ fetch: async () => response(fixture) });
+  const first = await c.load();
+  first.agents.length = 0;
+  expect((await c.load()).agents.length).toBe(1);
+  let cancelled = false;
+  const bad = new AgentRegistryClient({
+    maxBytes: 8,
+    fetch: async () =>
+      new Response(
+        new ReadableStream({
+          pull(c) {
+            c.enqueue(new Uint8Array(20));
+          },
+          cancel() {
+            cancelled = true;
+          },
+        }),
+        { headers: { "content-type": "application/json" } },
+      ),
+  });
+  await expect(bad.load()).rejects.toThrow("too large");
+  expect(cancelled).toBe(true);
 });

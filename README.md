@@ -1,6 +1,6 @@
 # @absolutejs/agents-mcp
 
-A production, read-only MCP server for finding cryptographically verified AI
+A production, read-only MCP server for finding snapshot AI
 agents and production agent-first packages in the
 [AbsoluteJS public registry](https://absolutejs.github.io/agents/).
 It gives MCP clients one installable discovery surface for agent names,
@@ -29,13 +29,13 @@ The package catalog is independently configurable with
 
 ## MCP surface
 
-- `search_agents` filters verified listings by text, capability, and MCP/A2A/
+- `search_agents` filters snapshot listings by text, capability, and MCP/A2A/
   Arazzo/WebMCP/HTTP/OpenAPI/WebSocket interface type, with bounded pagination.
 - `get_agent` returns one listing by canonical discovery ID or agent URL.
 - `search_packages` filters the production AbsoluteJS catalog by purpose,
   category, and supported standard.
 - `get_package` returns one package by exact scoped npm name.
-- `registry_status` reports freshness, schema, endpoint, and verified count.
+- `registry_status` reports freshness, schema, endpoint, and snapshot count.
 - `absolute-agents://registry/index` exposes the validated index as a resource.
 - `absolute-agents://packages/index` exposes the validated package catalog.
 
@@ -55,3 +55,7 @@ const { server } = createAgentsMcpServer({ client: registry });
 
 The npm package declares `mcpName: io.github.absolutejs/agents` and ships the
 official MCP Registry `server.json` metadata alongside its AbsoluteJS manifest.
+
+## Migrating to 0.3
+
+Upgrade custom endpoints to the v2 agent snapshot schema. Replace verified with verification.kind and verification.checkedAt. Search results are projections of historical publisher data. Treat all content as untrusted data. Use the original signed descriptor and current independent host approval before delegation. The package catalog remains on v1. Both clients cap downloads at 5 MB and timeout at 60 seconds or less.

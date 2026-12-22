@@ -22,14 +22,14 @@ export const createAgentsMcpServer = (options: AgentsMcpServerOptions = {}) => {
   const client = options.client ?? new AgentRegistryClient(options);
   const packageClient =
     options.packageClient ?? new PackageRegistryClient(options.packageRegistry);
-  const server = new McpServer({ name: "absolute-agents", version: "0.2.0" });
+  const server = new McpServer({ name: "absolute-agents", version: "0.3.0" });
 
   server.registerTool(
     "search_agents",
     {
       annotations: { readOnlyHint: true, openWorldHint: true },
       description:
-        "Search cryptographically verified agent listings by text, capability, or interface protocol.",
+        "Search snapshot agent listings by text, capability, or interface protocol.",
       inputSchema: {
         query: z.string().max(500).optional().describe("Text found in agent metadata."),
         capability: z.string().max(200).optional().describe("Capability ID or fragment."),
@@ -82,14 +82,14 @@ export const createAgentsMcpServer = (options: AgentsMcpServerOptions = {}) => {
     "get_agent",
     {
       annotations: { readOnlyHint: true, openWorldHint: true },
-      description: "Get one verified agent listing by its canonical discovery ID or agent URL.",
+      description: "Get one agent snapshot listing by its canonical discovery ID or agent URL.",
       inputSchema: { id: z.string().url().max(2_048) },
     },
     async ({ id }) => {
       const record = await client.get(id);
       return record === undefined
         ? {
-            content: [{ type: "text" as const, text: `No verified agent found for ${id}` }],
+            content: [{ type: "text" as const, text: `No agent snapshot found for ${id}` }],
             isError: true,
           }
         : json(record);
@@ -118,7 +118,7 @@ export const createAgentsMcpServer = (options: AgentsMcpServerOptions = {}) => {
     "agent-registry-index",
     "absolute-agents://registry/index",
     {
-      description: "The current verified AbsoluteJS public agent registry index.",
+      description: "The published snapshot of the AbsoluteJS public agent registry index.",
       mimeType: "application/json",
       title: "AbsoluteJS Agent Registry",
     },

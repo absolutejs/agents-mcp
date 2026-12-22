@@ -1,3 +1,4 @@
+import { readIndex } from "./reader.js";
 export const DEFAULT_PACKAGE_REGISTRY_URL =
   "https://absolutejs.github.io/agents/v1/packages/index.json";
 
@@ -36,7 +37,10 @@ export type PackageSearchResult = {
 export type PackageRegistryClientOptions = {
   cacheTtlMs?: number;
   endpoint?: string;
-  fetch?: (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+  fetch?: (
+    input: string | URL | Request,
+    init?: RequestInit,
+  ) => Promise<Response>;
   maxBytes?: number;
   timeoutMs?: number;
 };
@@ -62,7 +66,9 @@ const httpsUrl = (value: unknown, field: string): string => {
 };
 const normalize = (value: string) => value.trim().toLocaleLowerCase("en-US");
 
-export const parsePackageRegistryIndex = (value: unknown): PackageRegistryIndex => {
+export const parsePackageRegistryIndex = (
+  value: unknown,
+): PackageRegistryIndex => {
   const candidate = object(value, "package registry");
   if (!Array.isArray(candidate.packages)) {
     throw new Error("package registry.packages must be an array");
@@ -72,17 +78,28 @@ export const parsePackageRegistryIndex = (value: unknown): PackageRegistryIndex 
     const standards = entry.standards;
     if (
       standards !== undefined &&
-      (!Array.isArray(standards) || standards.some((item) => typeof item !== "string"))
+      (!Array.isArray(standards) ||
+        standards.some((item) => typeof item !== "string"))
     ) {
-      throw new Error(`package registry.packages[${index}].standards must be strings`);
+      throw new Error(
+        `package registry.packages[${index}].standards must be strings`,
+      );
     }
     const name = string(entry.name, `package registry.packages[${index}].name`);
     if (!name.startsWith("@absolutejs/")) {
-      throw new Error(`package registry.packages[${index}].name is outside @absolutejs`);
+      throw new Error(
+        `package registry.packages[${index}].name is outside @absolutejs`,
+      );
     }
     return {
-      category: string(entry.category, `package registry.packages[${index}].category`),
-      description: string(entry.description, `package registry.packages[${index}].description`),
+      category: string(
+        entry.category,
+        `package registry.packages[${index}].category`,
+      ),
+      description: string(
+        entry.description,
+        `package registry.packages[${index}].description`,
+      ),
       name,
       npm: httpsUrl(entry.npm, `package registry.packages[${index}].npm`),
       repository: httpsUrl(
@@ -90,11 +107,19 @@ export const parsePackageRegistryIndex = (value: unknown): PackageRegistryIndex 
         `package registry.packages[${index}].repository`,
       ),
       ...(standards === undefined ? {} : { standards: standards as string[] }),
-      version: string(entry.version, `package registry.packages[${index}].version`),
+      version: string(
+        entry.version,
+        `package registry.packages[${index}].version`,
+      ),
     };
   });
-  if (typeof candidate.count !== "number" || candidate.count !== packages.length) {
-    throw new Error("package registry.count does not match package registry.packages.length");
+  if (
+    typeof candidate.count !== "number" ||
+    candidate.count !== packages.length
+  ) {
+    throw new Error(
+      "package registry.count does not match package registry.packages.length",
+    );
   }
   return {
     count: packages.length,
@@ -107,7 +132,10 @@ export const parsePackageRegistryIndex = (value: unknown): PackageRegistryIndex 
 export class PackageRegistryClient {
   readonly endpoint: string;
   readonly #cacheTtlMs: number;
-  readonly #fetch: (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+  readonly #fetch: (
+    input: string | URL | Request,
+    init?: RequestInit,
+  ) => Promise<Response>;
   readonly #maxBytes: number;
   readonly #timeoutMs: number;
   #cached: { expiresAt: number; index: PackageRegistryIndex } | undefined;
@@ -123,8 +151,20 @@ export class PackageRegistryClient {
     this.#fetch = options.fetch ?? globalThis.fetch;
     this.#maxBytes = options.maxBytes ?? 5_000_000;
     this.#timeoutMs = options.timeoutMs ?? 10_000;
-    if (this.#cacheTtlMs < 0 || this.#maxBytes < 1 || this.#timeoutMs < 1) {
-      throw new Error("Package registry cache, size, and timeout limits must be positive");
+    if (
+      ![this.#cacheTtlMs, this.#maxBytes, this.#timeoutMs].every(
+        Number.isSafeInteger,
+      ) ||
+      this.#maxBytes > 5000000 ||
+      this.#timeoutMs > 60000 ||
+      this.#cacheTtlMs > 300000 ||
+      this.#cacheTtlMs < 0 ||
+      this.#maxBytes < 1 ||
+      this.#timeoutMs < 1
+    ) {
+      throw new Error(
+        "Package registry cache, size, and timeout limits must be positive",
+      );
     }
   }
 
@@ -133,36 +173,24 @@ export class PackageRegistryClient {
   }
 
   async load(): Promise<PackageRegistryIndex> {
-    if (this.#cached && this.#cached.expiresAt > Date.now()) return this.#cached.index;
-    const response = await this.#fetch(this.endpoint, {
-      headers: { accept: "application/json" },
-      redirect: "error",
-      signal: AbortSignal.timeout(this.#timeoutMs),
-    });
-    if (!response.ok) throw new Error(`Package registry returned HTTP ${response.status}`);
-    if (!(response.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
-      throw new Error("Package registry response is not JSON");
-    }
-    const length = Number(response.headers.get("content-length") ?? "0");
-    if (length > this.#maxBytes) throw new Error("Package registry response is too large");
-    const body = await response.text();
-    if (new TextEncoder().encode(body).byteLength > this.#maxBytes) {
-      throw new Error("Package registry response is too large");
-    }
-    let decoded: unknown;
-    try {
-      decoded = JSON.parse(body);
-    } catch {
-      throw new Error("Package registry returned invalid JSON");
-    }
+    if (this.#cached && this.#cached.expiresAt > Date.now())
+      return structuredClone(this.#cached.index);
+    const decoded = await readIndex(
+      this.#fetch,
+      this.endpoint,
+      this.#maxBytes,
+      this.#timeoutMs,
+    );
     const index = parsePackageRegistryIndex(decoded);
     this.#cached = { expiresAt: Date.now() + this.#cacheTtlMs, index };
-    return index;
+    return structuredClone(index);
   }
 
   async get(name: string): Promise<AbsolutePackage | undefined> {
     const needle = normalize(name);
-    return (await this.load()).packages.find((entry) => normalize(entry.name) === needle);
+    return (await this.load()).packages.find(
+      (entry) => normalize(entry.name) === needle,
+    );
   }
 
   async search(input: PackageSearch = {}): Promise<PackageSearchResult> {
@@ -173,14 +201,21 @@ export class PackageRegistryClient {
     const offset = Math.max(0, Math.trunc(input.offset ?? 0));
     const limit = Math.min(100, Math.max(1, Math.trunc(input.limit ?? 20)));
     const filtered = index.packages.filter((entry) => {
-      const searchable = [entry.name, entry.description, entry.category, ...(entry.standards ?? [])]
+      const searchable = [
+        entry.name,
+        entry.description,
+        entry.category,
+        ...(entry.standards ?? []),
+      ]
         .join("\n")
         .toLocaleLowerCase("en-US");
       return (
         (query.length === 0 || searchable.includes(query)) &&
         (category.length === 0 || normalize(entry.category) === category) &&
         (standard.length === 0 ||
-          (entry.standards ?? []).some((item) => normalize(item).includes(standard)))
+          (entry.standards ?? []).some((item) =>
+            normalize(item).includes(standard),
+          ))
       );
     });
     const packages = filtered.slice(offset, offset + limit);
