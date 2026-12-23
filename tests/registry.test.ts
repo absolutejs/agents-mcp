@@ -156,3 +156,46 @@ test("v2 only, isolated cache and bounded streaming", async () => {
   await expect(bad.load()).rejects.toThrow("too large");
   expect(cancelled).toBe(true);
 });
+
+test("a failed registry read says what went wrong, never the body", async () => {
+  const failing = (
+    fetch: () => Promise<Response>,
+    timeoutMs = 1_000,
+  ) =>
+    new AgentRegistryClient({
+      endpoint: "https://registry.example/index.json",
+      fetch,
+      timeoutMs,
+    }).load();
+  await expect(
+    failing(async () => new Response("PRIVATE", { status: 503 })),
+  ).rejects.toThrow("Registry request failed: it answered HTTP 503");
+  await expect(
+    failing(
+      async () =>
+        new Response("<html>PRIVATE</html>", {
+          headers: { "content-type": "text/html" },
+        }),
+    ),
+  ).rejects.toThrow("Registry request failed: it didn't answer with JSON");
+  await expect(
+    failing(
+      async () =>
+        new Response("{PRIVATE", {
+          headers: { "content-type": "application/json" },
+        }),
+    ),
+  ).rejects.toThrow("Registry request failed: its answer isn't valid JSON");
+  await expect(
+    failing(async () => {
+      throw new TypeError("PRIVATE fetch failed");
+    }),
+  ).rejects.toThrow("Registry request failed: it can't be reached");
+  const hung = failing(() => new Promise<Response>(() => {}), 50);
+  await expect(hung).rejects.toThrow(
+    "Registry request failed: it didn't answer within 1 second",
+  );
+  await expect(
+    failing(async () => new Response("PRIVATE", { status: 404 })),
+  ).rejects.not.toThrow("PRIVATE");
+});
