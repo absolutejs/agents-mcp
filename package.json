@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agents-mcp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Search agent snapshots and production agent-first AbsoluteJS packages from any MCP client.",
   "mcpName": "io.github.absolutejs/agents",
   "type": "module",

@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "A failed registry read now says what went wrong: it can't be reached, it didn't answer within the timeout, it answered HTTP <status>, it didn't answer with JSON, its answer isn't valid JSON, or its answer was cut off (too large is unchanged). Every failure used to read 'Registry request failed', so an MCP client couldn't tell an outage from a timeout or a moved endpoint. The response body is never repeated.",
+					"symbols": [
+						"AgentRegistryClient"
+					]
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.3.1"
+		},
+		{
+			"changes": [
+				{
 					"kind": "breaking",
 					"migration": {
 						"instruction": "Move custom endpoints to the v2 schema. Use verification.checkedAt as snapshot metadata and recheck live authority separately.",

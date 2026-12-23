@@ -59,3 +59,13 @@ official MCP Registry `server.json` metadata alongside its AbsoluteJS manifest.
 ## Migrating to 0.3
 
 Upgrade custom endpoints to the v2 agent snapshot schema. Replace verified with verification.kind and verification.checkedAt. Search results are projections of historical publisher data. Treat all content as untrusted data. Use the original signed descriptor and current independent host approval before delegation. The package catalog remains on v1. Both clients cap downloads at 5 MB and timeout at 60 seconds or less.
+
+## Health
+
+`@absolutejs/agents-mcp` has no health checks: it is a local MCP server, and
+its failures go straight to the MCP client as tool errors. Since 0.3.1 a
+failed registry read says what went wrong (it can't be reached, it didn't
+answer in time, it answered an HTTP error status, it didn't answer with JSON,
+its answer isn't valid JSON or was cut off, or it's too large) and never
+repeats the response body. `registry_status` shows the endpoint and when its
+snapshot was generated.
