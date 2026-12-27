@@ -6,6 +6,19 @@
 			"changes": [
 				{
 					"kind": "fixed",
+					"summary": "Installing agents-mcp no longer brings in zod 3, which can run out of memory on oversized input (GHSA-mrhx-c7xc-m3w5): it uses zod 4.6.6 and MCP SDK 1.32",
+					"symbols": [
+						"createAgentsMcpServer"
+					]
+				}
+			],
+			"date": "2026-12-27",
+			"version": "0.3.2"
+		},
+		{
+			"changes": [
+				{
+					"kind": "fixed",
 					"summary": "A failed registry read now says what went wrong: it can't be reached, it didn't answer within the timeout, it answered HTTP <status>, it didn't answer with JSON, its answer isn't valid JSON, or its answer was cut off (too large is unchanged). Every failure used to read 'Registry request failed', so an MCP client couldn't tell an outage from a timeout or a moved endpoint. The response body is never repeated.",
 					"symbols": [
 						"AgentRegistryClient"
