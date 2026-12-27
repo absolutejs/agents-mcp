@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agents-mcp",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Search agent snapshots and production agent-first AbsoluteJS packages from any MCP client.",
   "mcpName": "io.github.absolutejs/agents",
   "type": "module",
@@ -53,9 +53,9 @@
   },
   "dependencies": {
     "@absolutejs/manifest": "^0.10.0",
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "^1.32.0",
     "typebox": "^1.4.8",
-    "zod": "^3.25.0"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@absolutejs/changelog": "^0.9.1",
