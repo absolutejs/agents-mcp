@@ -5,6 +5,16 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Ship offline agents-mcp diagnostics through the ./diagnostics export for Doctor 0.147.0 and later."
+				}
+			],
+			"date": "2026-12-29",
+			"version": "0.3.3"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Installing agents-mcp no longer brings in zod 3, which can run out of memory on oversized input (GHSA-mrhx-c7xc-m3w5): it uses zod 4.6.6 and MCP SDK 1.32",
 					"symbols": [

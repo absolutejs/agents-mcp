@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/agents-mcp",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Search agent snapshots and production agent-first AbsoluteJS packages from any MCP client.",
   "mcpName": "io.github.absolutejs/agents",
   "type": "module",
@@ -30,7 +30,8 @@
       "import": "./dist/manifest.js",
       "default": "./dist/manifest.js"
     },
-    "./manifest.json": "./dist/manifest.json"
+    "./manifest.json": "./dist/manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "files": [
     "CHANGELOG.md",
@@ -38,7 +39,8 @@
     "README.md",
     "changelog.json",
     "dist",
-    "server.json"
+    "server.json",
+    "diagnostics.mjs"
   ],
   "publishConfig": {
     "access": "public"
@@ -72,6 +74,8 @@
     "registry"
   ],
   "absolutejs": {
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }
